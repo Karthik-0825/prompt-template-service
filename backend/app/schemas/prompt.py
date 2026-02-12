@@ -69,6 +69,8 @@ class PromptTemplateUpdate(BaseModel):
     description: Optional[str] = None
     category: Optional[str] = Field(None, max_length=100)
     is_active: Optional[bool] = None
+    template_content: Optional[str] = None
+    version_number: Optional[str] = Field(None, max_length=50)
 
 
 class PromptTemplateResponse(PromptTemplateBase):

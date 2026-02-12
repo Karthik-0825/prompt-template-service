@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { promptsApi, type PromptTemplate, type UpdatePromptRequest, type PromptVariable } from '../api/prompts';
+import { promptsApi, type PromptTemplate, type UpdatePromptRequest } from '../api/prompts';
 
 export default function EditPrompt() {
   const { id } = useParams<{ id: string }>();
@@ -14,6 +14,8 @@ export default function EditPrompt() {
     description: '',
     category: '',
     is_active: true,
+    template_content: '',
+    version_number: '',
   });
 
   useEffect(() => {
@@ -27,11 +29,16 @@ export default function EditPrompt() {
       setLoading(true);
       const data = await promptsApi.get(promptId);
       setPrompt(data);
+
+      const activeVersion = data.versions.find((v) => v.is_active_version);
+
       setFormData({
         name: data.name,
         description: data.description || '',
         category: data.category || '',
         is_active: data.is_active,
+        template_content: activeVersion?.template_content || '',
+        version_number: activeVersion?.version_number || '',
       });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load prompt template');
@@ -171,17 +178,26 @@ export default function EditPrompt() {
                   <label className="block text-sm font-medium text-surface-700 mb-2">
                     Version Number
                   </label>
-                  <div className="px-4 py-2 bg-surface-50 border border-surface-200 rounded-lg">
-                    {activeVersion.version_number}
-                  </div>
+                  <input
+                    type="text"
+                    value={formData.version_number}
+                    onChange={(e) => setFormData({ ...formData, version_number: e.target.value })}
+                    className="w-full px-4 py-2 border border-surface-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono"
+                    placeholder="e.g. 1.0.0"
+                  />
+                  <p className="text-xs text-surface-500 mt-1">If left empty, a new version will be automatically generated.</p>
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-surface-700 mb-2">
                     Template Content
                   </label>
-                  <pre className="px-4 py-2 bg-surface-50 border border-surface-200 rounded-lg text-sm whitespace-pre-wrap font-mono">
-                    {activeVersion.template_content}
-                  </pre>
+                  <textarea
+                    value={formData.template_content}
+                    onChange={(e) => setFormData({ ...formData, template_content: e.target.value })}
+                    className="w-full px-4 py-2 border border-surface-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent font-mono text-sm"
+                    rows={12}
+                    placeholder="Enter your prompt template here..."
+                  />
                 </div>
               </div>
             ) : (

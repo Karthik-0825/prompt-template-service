@@ -56,6 +56,8 @@ export interface UpdatePromptRequest {
   description?: string;
   category?: string;
   is_active?: boolean;
+  template_content?: string;
+  version_number?: string;
 }
 
 export interface RenderPromptRequest {

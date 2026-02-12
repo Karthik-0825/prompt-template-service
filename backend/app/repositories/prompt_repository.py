@@ -66,7 +66,45 @@ class PromptRepository:
         if not template:
             return None
 
-        update_data = template_data.model_dump(exclude_unset=True)
+        # Handle version update if content is provided
+        if template_data.template_content:
+            # Deactivate current active versions
+            db.query(PromptVersion).filter(
+                and_(
+                    PromptVersion.template_id == template_id,
+                    PromptVersion.is_active_version == True
+                )
+            ).update({"is_active_version": False})
+
+            # Determine new version number if not provided
+            new_version_number = template_data.version_number
+            if not new_version_number:
+                # Find the latest version and increment it if it's numeric
+                latest = db.query(PromptVersion).filter(
+                    PromptVersion.template_id == template_id
+                ).order_by(PromptVersion.created_at.desc()).first()
+                if latest:
+                    try:
+                        # Simple version incrementing (e.g. 1.0.0 -> 1.0.1)
+                        parts = latest.version_number.split('.')
+                        parts[-1] = str(int(parts[-1]) + 1)
+                        new_version_number = '.'.join(parts)
+                    except (ValueError, IndexError):
+                        new_version_number = f"{latest.version_number}_new"
+                else:
+                    new_version_number = "1.0.0"
+
+            # Create new version
+            new_version = PromptVersion(
+                template_id=template_id,
+                version_number=new_version_number,
+                template_content=template_data.template_content,
+                is_active_version=True,
+            )
+            db.add(new_version)
+
+        # Update base template fields
+        update_data = template_data.model_dump(exclude_unset=True, exclude={'template_content', 'version_number'})
         for field, value in update_data.items():
             setattr(template, field, value)
 
